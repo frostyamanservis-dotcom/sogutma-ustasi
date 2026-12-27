@@ -40,4 +40,19 @@ function hesapla(g){
  const saat=18;
  return {duvar,hava,urun,solunum,diger,emniyet,saat,kw:(ara+diger+emniyet)/saat};
 }
-if(typeof module!=='undefined')module.exports={URUNLER,kontrol,hesapla,urunIsisi};
+// Ön seçim: HP başına yaklaşık kapasite oda sıcaklığına göre değişir (35 °C dış ortam kabulü)
+function cihaz(g,r){
+ const kwHp=(g.ic>=5?1.9:g.ic>=-5?1.6:g.ic>=-12?1.2:0.8)*(1-0.012*Math.max(g.dis-35,0));
+ const gerek=r.kw/kwHp;
+ const hp=[0.5,0.75,1,1.25,1.5,2,2.5,3,4,5,6,7.5,10,12.5,15,20,25,30].find(x=>x>=gerek);
+ const kcal=r.kw*860;
+ const ic=[1000,1500,1800,2500,3000,4000,5000,6000,8000,10000,12000,15000,20000,25000,30000].find(x=>x>=kcal);
+ if(!hp||!ic)return null;
+ return {hp,ic,
+  tip:hp<=3?'Hermetik':hp<=6?'Hermetik scroll veya yarı hermetik':'Yarı hermetik',
+  fan:ic<=2000?'Tek fan Ø300-350 veya çift fan Ø250-300 mm':ic<=5000?'Çift fan Ø300-350 mm':ic<=10000?'2-3 fan Ø350-450 mm':'3-4 fan Ø450-500 mm',
+  lamel:g.ic>=2?'4-5 mm':g.ic>=-5?'6 mm':'7-8 mm',
+  defrost:g.ic>=2?'Hava defrostu':'Elektrikli (rezistanslı) defrost',
+  gaz:g.ic>=-5?'R404A, R449A veya R134a':'R404A, R449A veya R452A'};
+}
+if(typeof module!=='undefined')module.exports={URUNLER,kontrol,hesapla,urunIsisi,cihaz};
