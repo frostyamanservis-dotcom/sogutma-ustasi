@@ -17,7 +17,7 @@ label{display:block;font-size:14px;margin:10px 0 4px}
 input,select{width:100%;padding:11px;font-size:16px;border:1px solid #b8c7d3;border-radius:8px;background:#fff;color:inherit}
 .row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 button{font:inherit;cursor:pointer}
-#hesapla{width:100%;margin-top:16px;padding:14px;border:0;border-radius:10px;background:#0b4f7a;color:#fff;font-weight:700}
+#hesapla,#paylas{width:100%;margin-top:16px;padding:14px;border:0;border-radius:10px;background:#0b4f7a;color:#fff;font-weight:700}
 .big{font-size:34px;font-weight:800;color:#0b4f7a}
 table{width:100%;border-collapse:collapse;font-size:14px}
 td{padding:6px 0;border-bottom:1px solid #e3eaf0}
@@ -48,6 +48,19 @@ nav button.on{color:#0b4f7a;font-weight:700;box-shadow:inset 0 3px #0b4f7a}
   <button id="hesapla">Hesapla</button>
  </div>
  <div class="card" id="sonuc" hidden></div>
+ <div class="card" id="teklif" hidden>
+  <b>Teklif</b><br><small>Fiyatlar (TL, KDV hariç) yalnızca bu telefonda saklanır.</small>
+  <label id="l-dis" for="f-dis"></label><input id="f-dis" inputmode="decimal">
+  <label id="l-ic" for="f-ic"></label><input id="f-ic" inputmode="decimal">
+  <label id="l-panel" for="f-panel"></label><input id="f-panel" inputmode="decimal">
+  <label for="f-kapi">Kapı</label><input id="f-kapi" inputmode="decimal">
+  <label for="f-malz">Boru, kablo, pano ve diğer malzeme</label><input id="f-malz" inputmode="decimal">
+  <label for="f-isc">İşçilik ve nakliye</label><input id="f-isc" inputmode="decimal">
+  <label for="f-kar">Kâr (%)</label><input id="f-kar" inputmode="decimal">
+  <label for="f-kdv">KDV (%)</label><input id="f-kdv" inputmode="decimal" value="20">
+  <div id="toplam"></div>
+  <button id="paylas">Teklifi paylaş</button>
+ </div>
 </section>
 <section id="s1" hidden><div class="card"><b>Arıza Rehberi</b><p>Sonraki sürümde eklenecek.</p></div></section>
 <section id="s2" hidden><div class="card"><b>Servis Defteri</b><p>Sonraki sürümde eklenecek.</p></div></section>
@@ -65,16 +78,52 @@ $('hesapla').onclick=()=>{
  const g={en:n('en'),boy:n('boy'),yuk:n('yuk'),panel:n('panel'),dis:n('dis'),ic:n('ic'),urun:URUNLER[$('urun').value],giris:n('giris'),tg:n('tg'),stok:n('stok')};
  const s=$('sonuc');s.hidden=false;
  const hata=kontrol(g);
- if(hata){s.innerHTML='<p class="err">'+hata+'</p>';return}
+ if(hata){s.innerHTML='<p class="err">'+hata+'</p>';$('teklif').hidden=true;return}
  const r=hesapla(g),f=x=>x.toLocaleString('tr-TR',{maximumFractionDigits:2});
  const c=cihaz(g,r);
  const oneri=c?`<p><b>Örnek cihaz seçimi</b></p><table><tr><td>Kompresör gücü</td><td>${f(c.hp)} HP</td></tr><tr><td>Kompresör tipi</td><td>${c.tip}</td></tr><tr><td>İç ünite (evaporatör)</td><td>${f(c.ic)} kcal/h</td></tr><tr><td>Fan</td><td>${c.fan}</td></tr><tr><td>Lamel aralığı</td><td>${c.lamel}</td></tr><tr><td>Defrost</td><td>${c.defrost}</td></tr><tr><td>Gaz</td><td>${c.gaz}</td></tr></table>`:'<p><b>Bu yük büyük: birden fazla cihaz için proje hesabı yapın.</b></p>';
+ if(c)teklifAc(g,c);else $('teklif').hidden=true;
  s.innerHTML=`<small>Gereken yaklaşık soğutma kapasitesi</small><div class="big">${f(r.kw)} kW</div>
  <small>${f(r.kw*860)} kcal/h · günde ${r.saat} saat çalışma</small>
  <table><tr><td>Duvar, tavan, taban</td><td>${f(r.duvar)} kWh/gün</td></tr><tr><td>Ürün</td><td>${f(r.urun)} kWh/gün</td></tr><tr><td>Hava değişimi (kapı)</td><td>${f(r.hava)} kWh/gün</td></tr><tr><td>Sebze-meyve solunumu</td><td>${f(r.solunum)} kWh/gün</td></tr><tr><td>Fan, lamba, insan, defrost (%15)</td><td>${f(r.diger)} kWh/gün</td></tr><tr><td>Emniyet payı (%10)</td><td>${f(r.emniyet)} kWh/gün</td></tr></table>${oneri}
  <p><small>Ön tahmindir. Cihazı, üreticinin tablosundan buharlaşma ve dış ortam sıcaklığına göre seçin.</small></p>`;
 };
+// --- Teklif ---
+let son=null;
+const oku=()=>{try{return JSON.parse(localStorage.getItem('usta-fiyat'))||{}}catch(e){return {}}};
+let kayit=oku();
+const sayi=id=>{let t=$(id).value.trim().replace(/\s/g,'');if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(t))t=t.replace(/\./g,'');const x=Number(t);return Number.isFinite(x)&&x>0?x:0};
+const tl=x=>x.toLocaleString('tr-TR',{maximumFractionDigits:0})+' TL';
+function anahtar(id){return id==='f-dis'?'dis-'+son.hp:id==='f-ic'?'ic-'+son.ic:id==='f-panel'?'panel-'+son.panel:id}
+const ALAN=['f-dis','f-ic','f-panel','f-kapi','f-malz','f-isc','f-kar','f-kdv'];
+function teklifAc(g,c){
+ const m2=2*(g.en+g.boy)*g.yuk+2*g.en*g.boy;
+ son={hp:c.hp,ic:c.ic,panel:g.panel,m2,g};
+ $('l-dis').textContent='Dış ünite / motor ('+c.hp.toLocaleString('tr-TR')+' HP '+c.tip+')';
+ $('l-ic').textContent='İç ünite ('+c.ic.toLocaleString('tr-TR')+' kcal/h)';
+ $('l-panel').textContent='Panel m² fiyatı ('+g.panel/10+' cm, yaklaşık '+m2.toLocaleString('tr-TR',{maximumFractionDigits:1})+' m²)';
+ ALAN.forEach(id=>$(id).value=kayit[anahtar(id)]??(id==='f-kdv'?'20':''));
+ $('teklif').hidden=false;topla();
+}
+function tutar(){
+ const maliyet=sayi('f-dis')+sayi('f-ic')+sayi('f-panel')*son.m2+sayi('f-kapi')+sayi('f-malz')+sayi('f-isc');
+ const ara=maliyet*(1+sayi('f-kar')/100), kdv=ara*sayi('f-kdv')/100;
+ return {maliyet,ara,kdv,genel:ara+kdv};
+}
+function topla(){
+ const t=tutar(), eksik=['f-dis','f-ic','f-panel'].some(id=>!sayi(id));
+ $('toplam').innerHTML=`<table><tr><td>Maliyet</td><td>${tl(t.maliyet)}</td></tr><tr><td>Kâr dahil</td><td>${tl(t.ara)}</td></tr><tr><td>KDV</td><td>${tl(t.kdv)}</td></tr></table><small>Teklif toplamı</small><div class="big">${tl(t.genel)}</div>`+(eksik?'<p class="err">Motor, iç ünite veya panel fiyatı boş; toplam eksik.</p>':'');
+ $('paylas').disabled=eksik;
+}
+ALAN.forEach(id=>$(id).oninput=()=>{kayit[anahtar(id)]=$(id).value;try{localStorage.setItem('usta-fiyat',JSON.stringify(kayit))}catch(e){}topla()});
+$('paylas').onclick=async()=>{
+ const g=son.g,t=tutar();
+ const metin=`Soğuk oda teklifi\nÖlçü: ${g.en} x ${g.boy} x ${g.yuk} m, ${g.panel/10} cm panel\nOda sıcaklığı: ${g.ic} °C\nMotor: ${son.hp} HP\nİç ünite: ${son.ic} kcal/h\nToplam (KDV dahil): ${tl(t.genel)}`;
+ try{if(navigator.share)await navigator.share({text:metin});else{await navigator.clipboard.writeText(metin);alert('Teklif kopyalandı.')}}catch(e){}
+};
+document.querySelectorAll('#s0 .card:first-child input,#s0 .card:first-child select').forEach(e=>e.addEventListener('input',()=>{$('sonuc').hidden=true;$('teklif').hidden=true}));
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
+<script src="panel.js"></script>
 </body>
 </html>
