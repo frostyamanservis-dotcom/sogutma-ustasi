@@ -1,4 +1,4 @@
-const AD='usta-v8';
+const AD='usta-v9';
 const DOSYALAR=['./','index.html','hesap.js','panel.js','defter.js','ariza.js','param.js','manifest.json','icon-192.png','icon-512.png','icon-maskable.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(AD).then(c=>c.addAll(DOSYALAR))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==AD).map(x=>caches.delete(x))))));
