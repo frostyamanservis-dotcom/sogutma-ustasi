@@ -16,11 +16,56 @@ const REHBER={'Reyon dolabı':[
 "Sanayi tipi dolap":[["Dereceye inmiyor", ["Kondenser yağ ve tozla tıkalı", "Kapı contası veya menteşesi bozuk", "Evaporatör fanı durmuş", "Gaz eksik", "Mutfak ortamı çok sıcak"], ["Kondenseri temizleyin", "Conta ve fanı kontrol edin", "Basınçları ölçün"]], ["Kompresör çalışmıyor", ["Dijital termostat rölesi arızalı", "Start rölesi, kondansatör veya termik", "Kompresör yanık"], ["Termostat çıkışında gerilim ölçün", "Kalkış elemanlarını ve sargıları ölçün"]], ["Buzlanma ve su akıtma", ["Defrost ayarı veya sensörü hatalı", "Drenaj tıkalı", "Kapı açık kalıyor"], ["Manuel defrost yapın", "Drenaj ve buharlaştırma kabını kontrol edin"]]],
 "Çamaşır makinesi":[["Çalışmıyor", ["Enerji yok", "Kapak kilidi arızalı", "Kart veya açma düğmesi arızalı"], ["Priz ve kabloyu ölçün", "Kapak kilidini test edin", "Arıza koduna bakın"]], ["Su almıyor", ["Musluk kapalı veya filtre tıkalı", "Su giriş ventili yanık", "Prosestat arızalı", "Kapak kapanmamış"], ["Giriş filtresini temizleyin", "Ventil bobinini ölçün", "Prosestat hortumunu kontrol edin"]], ["Su boşaltmıyor", ["Pompa filtresi tıkalı", "Tahliye pompası arızalı", "Gider hortumu kıvrık"], ["Filtreyi temizleyin", "Pompayı ve gerilimini ölçün"]], ["Suyu ısıtmıyor", ["Rezistans yanık veya kireçli", "NTC sensör arızalı", "Kart rölesi arızalı"], ["Rezistans direncini ve gövdeye kaçağı ölçün", "NTC değerini ölçün"]], ["Tambur dönmüyor", ["Kayış kopuk", "Motor kömürü bitmiş", "Motor veya sürücü kartı arızalı", "Aşırı yük"], ["Kayışı ve kömürleri kontrol edin", "Motor bağlantılarını ölçün"]], ["Sarsıntı ve ses", ["Nakliye vidaları sökülmemiş", "Amortisör veya yay bozuk", "Rulman dağılmış", "Makine terazide değil"], ["Teraziyi ve vidaları kontrol edin", "Tamburu elle çevirip rulmanı dinleyin"]], ["Su akıtıyor", ["Körük yırtık", "Hortum veya kelepçe gevşek", "Keçe bozuk", "Fazla deterjan"], ["Körük ve hortumlara bakın", "Arkada kazan altında iz arayın"]]],
 "Bulaşık makinesi":[["Su almıyor", ["Musluk veya giriş filtresi", "Ventil arızalı", "Taşma emniyeti (alt tabla flatörü) devrede"], ["Filtreyi temizleyin", "Alt tablada su arayın", "Ventili ölçün"]], ["Su boşaltmıyor", ["Süzgeç tıkalı", "Pompa sıkışmış veya yanık", "Gider hortumu kıvrık"], ["Süzgeç ve pompayı temizleyin", "Pompayı ölçün"]], ["Isıtmıyor veya kurutmuyor", ["Rezistans arızalı", "NTC veya termostat arızalı", "Parlatıcı bitmiş", "Kart rölesi"], ["Rezistansı ve sensörü ölçün", "Parlatıcıyı kontrol edin"]], ["İyi yıkamıyor", ["Fıskiye delikleri tıkalı", "Yıkama motoru zayıf", "Tuz bitmiş, kireçlenme", "Yanlış yerleştirme"], ["Fıskiye ve süzgeci temizleyin", "Tuz ayarını kontrol edin"]], ["Su akıtıyor veya sigorta attırıyor", ["Kapak contası bozuk", "Hortum veya tuz haznesi kaçağı", "Rezistansta gövdeye kaçak"], ["Conta ve alt tablaya bakın", "Rezistans ve motorda izolasyon ölçün"]]]};
+// Kodlar üretici sayfalarından: [anlam, ne yapılmalı]
+const serv='Yetkili servis / teknik kontrol gerekir.';
+const sensor=ad=>[ad,'Sensör soketini, kablosunu ve direncini ölçün; gerekirse sensörü değiştirin. '+serv];
+const bsh={E16:['Kapak düzgün kilitlenmemiş','Kapağı açıp kapatın, sıkışan çamaşırı alın, gerekirse fişi çekip programı yeniden seçin.'],
+E17:['Su alma süresi aşıldı','Musluk ve basıncı, giriş filtrelerini ve AquaStop hortumunu kontrol edin.'],
+E18:['Su boşaltamıyor: filtre veya gider hortumu tıkalı / bükük','Filtreyi temizleyin, hortumu düzeltin.'],
+E19:['Isıtma süresi aşıldı',serv],E20:['Beklenmedik ısınma','Fişi çekip sıfırlayın; devam ederse servis.'],
+E23:['Su sızıntısı / alt tablada su','Musluğu hemen kapatın, kaçağı bulun.'],E25:['Bulanıklık sensörü bozuk',serv],E26:['Analog basınç sensörü bozuk',serv],E27:['Basınç sensörü bozuk',serv],
+E29:['Su girişinde sorun','Basınç, giriş filtreleri ve AquaStop hortumunu kontrol edin.'],E32:['Dengesiz yük, devir kesildi (arıza değil)','Çamaşırı tambura eşit dağıtın.'],E33:['Aşırı köpük','Deterjanı azaltın.'],E34:['Kapak düzgün kilitlenmemiş','Kapağı klik sesine kadar kapatın, programı yeniden başlatın.']};
+['16','19','20','25','26','27'].forEach(n=>bsh['F'+n]=bsh['E'+n]);
+bsh.E0=bsh.E10=['Genel elektronik uyarı','Fişi çekip 5 sn bekleyin; devam ederse servis.'];
+const dolum=['Su alma sorunu','Musluğu, giriş hortumunu ve filtresini kontrol edin.'];
+const KOD={
+'Çamaşır makinesi':{'Bosch / Siemens':bsh,
+ 'Arçelik':{E5:['Pompa tıkalı','Pompa filtresini temizleyin.'],E12:['Su kaçağı: su aquastop seviyesinde','Musluğu kapatın, hortum ve kazan altında kaçak arayın.'],E18:['Dengesiz yük','Çamaşırı tambura dengeli dağıtın, miktarı azaltın.']}},
+'Bulaşık makinesi':{
+ 'Bosch / Siemens':{E9:['Isıtıcı devresi arızası','Rezistans ve kablosunu ölçün. '+serv],E15:['Alt tablada su, taşma emniyeti devrede','Musluğu kapatın, makineyi kapatın; kaçağı bulup tablayı kurutun.'],E16:dolum,E17:dolum,E24:['Su boşaltamıyor, filtre / hortum tıkalı','Filtreyi temizleyin, gider hortumunu düzeltin.'],E25:['Tahliye pompası tıkalı veya kapağı gevşek','Elektriği kesip pompayı temizleyin, kapağını yerine oturtun.']},
+ 'Arçelik':{E2:['Su kesik','Su beslemesini kontrol edin.']}},
+'Buzdolabı / derin dondurucu':{
+ 'Arçelik':{E0:sensor('Dondurucu hava sensörü hatası'),E1:sensor('Dondurucu evaporatör sensörü hatası'),E2:sensor('Soğutucu bölme evaporatör sensörü hatası'),E4:['Dondurucu defrost hatası','Defrost rezistansı, sensörü ve sigortasını ölçün.'],E5:sensor('Ortam / nem sensörü hatası')}},
+'Klima':{}
+};
+const EV=Object.keys(KOD);
 const s=document.getElementById('s1');
 const el=(t,m,c)=>{const e=document.createElement(t);if(m)e.textContent=m;if(c)e.className=c;return e};
-s.innerHTML=`<div class="card"><label for="a-cihaz">Cihaz</label><select id="a-cihaz"></select><label for="a-ara">Belirti veya parça ara</label><input id="a-ara" placeholder="buz, ses, kondansatör..."><p class="err">Parçalara dokunmadan önce elektriği kesin, kondansatörü boşaltın.</p></div><div id="a-liste"></div>`;
+s.innerHTML=`<div class="card"><label for="a-tip">Bölüm</label><select id="a-tip"><option>Ev tipi</option><option>Sanayi tipi</option></select><label for="a-cihaz">Cihaz</label><select id="a-cihaz"></select><label for="a-ara">Belirti veya parça ara</label><input id="a-ara" placeholder="buz, ses, kondansatör..."><p class="err">Parçalara dokunmadan önce elektriği kesin, kondansatörü boşaltın.</p></div><div class="card" id="a-kodkart"><b>Arıza kodu sorgula</b><label for="a-marka">Marka</label><select id="a-marka"></select><label for="a-kod">Ekrandaki kod</label><input id="a-kod" placeholder="E18" autocapitalize="characters"><div id="a-sonuc"></div><p><small>Kodlar modele göre değişebilir; cihazın kılavuzuyla doğrulayın.</small></p></div><div id="a-liste"></div>`;
 const sec=s.querySelector('#a-cihaz'), ara=s.querySelector('#a-ara'), liste=s.querySelector('#a-liste');
-Object.keys(REHBER).forEach(k=>sec.add(new Option(k)));
+const tip=s.querySelector('#a-tip'), marka=s.querySelector('#a-marka'), giris=s.querySelector('#a-kod'), cevap=s.querySelector('#a-sonuc');
+const duz=k=>k.toLocaleUpperCase('en').replace(/İ/g,'I').replace(/[^A-Z0-9]/g,'').replace(/^([A-Z]+)0+(?=\d)/,'$1');
+function sorgu(){
+ cevap.textContent='';const k=duz(giris.value);if(!k||!marka.value)return;
+ const tablo=KOD[sec.value][marka.value], r=Object.prototype.hasOwnProperty.call(tablo,k)?tablo[k]:null;
+ if(r)cevap.append(el('p',k+': '+r[0],'err'),el('p','Çözüm: '+r[1]));
+ else cevap.append(el('p','Bu kod henüz listede yok. Kılavuza bakın.'));
+}
+function cihazSec(){
+ const kart=s.querySelector('#a-kodkart'), tablo=KOD[sec.value];
+ kart.hidden=!tablo;giris.value='';cevap.textContent='';marka.length=0;
+ if(tablo){
+  Object.keys(tablo).forEach(m=>marka.add(new Option(m)));
+  marka.disabled=giris.disabled=!marka.length;
+  if(!marka.length)cevap.textContent='Bu cihaz için doğrulanmış kod henüz eklenmedi.';
+ }
+}
+function tipSec(){
+ sec.length=0;Object.keys(REHBER).filter(k=>EV.includes(k)===(tip.value==='Ev tipi')).forEach(k=>sec.add(new Option(k)));
+ cihazSec();
+}
+tipSec();
+marka.onchange=giris.oninput=sorgu;
 function ciz(){
  const a=ara.value.trim().toLocaleLowerCase('tr');liste.textContent='';
  const sonuc=REHBER[sec.value].filter(k=>k.flat().join(' ').toLocaleLowerCase('tr').includes(a));
@@ -33,5 +78,5 @@ function ciz(){
   liste.append(d);
  });
 }
-sec.onchange=ara.oninput=ciz;ciz();
+sec.onchange=()=>{cihazSec();ciz()};tip.onchange=()=>{tipSec();ciz()};ara.oninput=ciz;ciz();
 })();
